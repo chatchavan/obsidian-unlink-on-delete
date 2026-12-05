@@ -85,8 +85,8 @@ Properties are always left as plain text, since strikethrough is markup and woul
 | Clean up links on delete | on | Master switch |
 | Ask before rewriting | on | Turn off to rewrite silently with a notice |
 | Offer to repoint links | on | Adds the replacement-note picker to the dialog |
-| What to leave behind | Plain text | Plain text, or struck through and dated |
-| Date format | `YYYY-MM-DD` | Moment.js format, strikethrough mode only |
+| What to leave behind | Plain text | Plain text, struck through and dated, or offer both in the dialog |
+| Date format | `YYYY-MM-DD` | Moment.js format, strikethrough (or offer both) only |
 | Embeds / Markdown links / Properties | on | Which reference kinds to include |
 | What to do with a property | Keep the text | Or drop the value from the property |
 | Folders to never rewrite | empty | One path per line, for templates and archives |

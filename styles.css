@@ -29,3 +29,17 @@
 	color: var(--text-muted);
 	font-size: var(--font-ui-smaller);
 }
+
+.unlink-on-delete-open {
+	cursor: pointer;
+}
+
+/* "Offer both options": rewrite buttons on the left, "Leave them" on the right. */
+.modal-button-container.unlink-on-delete-buttons-split {
+	justify-content: space-between;
+}
+
+.unlink-on-delete-choices {
+	display: flex;
+	gap: var(--size-4-2);
+}

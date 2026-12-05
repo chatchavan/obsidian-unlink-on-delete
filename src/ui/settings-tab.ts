@@ -1,7 +1,7 @@
 import { App, PluginSettingTab, Setting, moment } from "obsidian";
 import type { SettingDefinitionItem } from "obsidian";
 import type UnlinkOnDeletePlugin from "../main";
-import type { FrontmatterAction, RewriteMode, UnlinkOnDeleteSettings } from "../settings";
+import type { FrontmatterAction, UnlinkOnDeleteSettings } from "../settings";
 
 type SettingKey = keyof UnlinkOnDeleteSettings;
 
@@ -43,7 +43,7 @@ export class UnlinkOnDeleteSettingTab extends PluginSettingTab {
 				items: [
 					{
 						name: "What to leave behind",
-						desc: "How a link is rewritten once its target is gone.",
+						desc: "How a link is rewritten once its target is gone. Choose offer both options to decide in the confirmation dialog each time.",
 						aliases: ["strikethrough", "plain text", "mode"],
 						control: {
 							type: "dropdown",
@@ -51,6 +51,7 @@ export class UnlinkOnDeleteSettingTab extends PluginSettingTab {
 							options: {
 								unlink: "Plain text, keeping what the link displayed",
 								strike: "Struck through, with the date it was removed",
+								ask: "Offer both options",
 							},
 						},
 					},
@@ -178,20 +179,23 @@ export class UnlinkOnDeleteSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName("What to leave behind")
-			.setDesc("How a link is rewritten once its target is gone.")
+			.setDesc(
+				"How a link is rewritten once its target is gone. Choose offer both options to decide in the confirmation dialog each time.",
+			)
 			.addDropdown((dropdown) =>
 				dropdown
 					.addOption("unlink", "Plain text, keeping what the link displayed")
 					.addOption("strike", "Struck through, with the date it was removed")
+					.addOption("ask", "Offer both options")
 					.setValue(this.plugin.settings.mode)
 					.onChange(async (value) => {
-						this.plugin.settings.mode = value as RewriteMode;
+						this.plugin.settings.mode = value as UnlinkOnDeleteSettings["mode"];
 						await this.plugin.saveSettings();
 						this.display();
 					}),
 			);
 
-		if (this.plugin.settings.mode === "strike") {
+		if (this.plugin.settings.mode !== "unlink") {
 			new Setting(containerEl)
 				.setName("Date format")
 				.setDesc(

@@ -1,7 +1,7 @@
-import { App, ButtonComponent, Modal, Setting, TFile } from "obsidian";
+import { App, ButtonComponent, Modal, Platform, Setting, TFile } from "obsidian";
 import type { CachedMetadata } from "obsidian";
 import type { CleanupDecision, ReferencingNote, RepointChoices } from "../types";
-import { UnlinkOnDeleteSettings } from "../settings";
+import { UnlinkOnDeleteSettings, fixedMode } from "../settings";
 import { suggestReplacements } from "../core/suggest";
 import { NotePickerModal } from "./note-picker";
 
@@ -17,6 +17,7 @@ const MAX_LISTED = 40;
 export class ConfirmCleanupModal extends Modal {
 	private resolve: ((decision: CleanupDecision) => void) | null = null;
 	private confirmed = false;
+	private chosenMode: "unlink" | "strike" = fixedMode(this.settings);
 	private repoints: RepointChoices = new Map();
 
 	constructor(
@@ -64,7 +65,15 @@ export class ConfirmCleanupModal extends Modal {
 		const list = contentEl.createEl("ul", { cls: "unlink-on-delete-list" });
 		for (const note of this.notes.slice(0, MAX_LISTED)) {
 			const item = list.createEl("li");
-			item.createSpan({ cls: "unlink-on-delete-path", text: note.file.path });
+			const link = item.createEl("a", {
+				cls: "unlink-on-delete-path unlink-on-delete-open",
+				text: note.file.path,
+				attr: { href: "#", title: "Open in a new window" },
+			});
+			link.addEventListener("click", (event) => {
+				event.preventDefault();
+				this.openNote(note.file);
+			});
 			item.createSpan({
 				cls: "unlink-on-delete-count",
 				text: ` (${note.references.length})`,
@@ -79,16 +88,41 @@ export class ConfirmCleanupModal extends Modal {
 		contentEl.createEl("p", { cls: "unlink-on-delete-hint", text: this.hintText() });
 
 		const buttons = contentEl.createDiv({ cls: "modal-button-container" });
-		new ButtonComponent(buttons)
-			.setButtonText(this.confirmLabel())
-			.setCta()
-			.onClick(() => {
-				this.confirmed = true;
-				this.close();
-			});
+		const confirm = (mode: "unlink" | "strike"): void => {
+			this.chosenMode = mode;
+			this.confirmed = true;
+			this.close();
+		};
+		if (this.settings.mode === "ask") {
+			buttons.addClass("unlink-on-delete-buttons-split");
+			const choices = buttons.createDiv({ cls: "unlink-on-delete-choices" });
+			new ButtonComponent(choices)
+				.setButtonText(this.confirmLabel("strike"))
+				.setCta()
+				.onClick(() => confirm("strike"));
+			new ButtonComponent(choices)
+				.setButtonText(this.confirmLabel("unlink"))
+				.setCta()
+				.onClick(() => confirm("unlink"));
+		} else {
+			new ButtonComponent(buttons)
+				.setButtonText(this.confirmLabel(this.chosenMode))
+				.setCta()
+				.onClick(() => confirm(this.chosenMode));
+		}
 		new ButtonComponent(buttons)
 			.setButtonText(this.pendingDelete ? "Cancel" : "Leave them")
 			.onClick(() => this.close());
+	}
+
+	/**
+	 * The modal's backdrop hides the main workspace, so a tab opened there would
+	 * be invisible until the dialog closes. A popout window stays visible beside
+	 * it. Mobile has no windows, so it gets a tab.
+	 */
+	private openNote(file: TFile): void {
+		const leaf = this.app.workspace.getLeaf(Platform.isDesktopApp ? "window" : "tab");
+		void leaf.openFile(file);
 	}
 
 	private renderRepointRows(contentEl: HTMLElement): void {
@@ -123,10 +157,13 @@ export class ConfirmCleanupModal extends Modal {
 		}
 	}
 
-	private confirmLabel(): string {
-		if (this.pendingDelete) return "Delete and clean up";
-		if (this.repoints.size > 0) return "Apply";
-		return this.settings.mode === "strike" ? "Strike them through" : "Unlink them";
+	private confirmLabel(mode: "unlink" | "strike"): string {
+		const verb = mode === "strike" ? "strike them through" : "unlink them";
+		if (this.pendingDelete) {
+			return this.settings.mode === "ask" ? `Delete and ${verb}` : "Delete and clean up";
+		}
+		if (this.settings.mode !== "ask" && this.repoints.size > 0) return "Apply";
+		return mode === "strike" ? "Strike them through" : "Unlink them";
 	}
 
 	private hintText(): string {
@@ -136,7 +173,10 @@ export class ConfirmCleanupModal extends Modal {
 		if (this.repoints.size > 0) {
 			return `Links to the notes above are repointed, the rest are cleaned up.${tail}`;
 		}
-		return this.settings.mode === "strike"
+		if (this.settings.mode === "ask") {
+			return `Strike through: each link becomes struck-through text with today's date. Unlink: each link becomes plain text, keeping what it displayed.${tail}`;
+		}
+		return this.chosenMode === "strike"
 			? `Each link becomes struck-through text with today's date.${tail}`
 			: `Each link becomes plain text, keeping what it displayed.${tail}`;
 	}
@@ -144,7 +184,7 @@ export class ConfirmCleanupModal extends Modal {
 	onClose(): void {
 		this.contentEl.empty();
 		const repoints: RepointChoices = this.confirmed ? this.repoints : new Map<string, TFile>();
-		this.resolve?.({ confirmed: this.confirmed, repoints });
+		this.resolve?.({ confirmed: this.confirmed, mode: this.chosenMode, repoints });
 		this.resolve = null;
 	}
 }

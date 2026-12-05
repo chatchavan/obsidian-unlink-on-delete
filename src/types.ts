@@ -37,6 +37,8 @@ export type RepointChoices = Map<string, TFile>;
 /** The outcome of the confirmation dialog. */
 export interface CleanupDecision {
 	confirmed: boolean;
+	/** How the links are rewritten: the setting, or the button picked in "ask" mode. */
+	mode: "unlink" | "strike";
 	repoints: RepointChoices;
 }
 

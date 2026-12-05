@@ -7,7 +7,8 @@ export type FrontmatterAction = "unlink" | "remove";
 export interface UnlinkOnDeleteSettings {
 	/** Master switch. When off, deletions are ignored entirely. */
 	enabled: boolean;
-	mode: RewriteMode;
+	/** `ask` lets the confirmation dialog offer both rewrite modes. */
+	mode: RewriteMode | "ask";
 	/** Moment.js format used by the strikethrough mode. */
 	dateFormat: string;
 	confirmBeforeRewriting: boolean;
@@ -33,6 +34,14 @@ export const DEFAULT_SETTINGS: UnlinkOnDeleteSettings = {
 	frontmatterAction: "unlink",
 	excludedFolders: "",
 };
+
+/**
+ * The mode to use when nothing was asked. `ask` needs the confirmation dialog,
+ * so without one it falls back to plain text, the safer of the two.
+ */
+export function fixedMode(settings: UnlinkOnDeleteSettings): RewriteMode {
+	return settings.mode === "strike" ? "strike" : "unlink";
+}
 
 /** Split the excluded folders setting into normalised, comparable prefixes. */
 export function excludedFolderList(settings: UnlinkOnDeleteSettings): string[] {
