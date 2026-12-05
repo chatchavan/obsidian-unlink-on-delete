@@ -111,7 +111,7 @@ export class ConfirmCleanupModal extends Modal {
 				.onClick(() => confirm(this.chosenMode));
 		}
 		new ButtonComponent(buttons)
-			.setButtonText(this.pendingDelete ? "Cancel" : "Leave them")
+			.setButtonText("Leave the link as is")
 			.onClick(() => this.close());
 	}
 
@@ -158,17 +158,13 @@ export class ConfirmCleanupModal extends Modal {
 	}
 
 	private confirmLabel(mode: "unlink" | "strike"): string {
-		const verb = mode === "strike" ? "strike them through" : "unlink them";
-		if (this.pendingDelete) {
-			return this.settings.mode === "ask" ? `Delete and ${verb}` : "Delete and clean up";
-		}
 		if (this.settings.mode !== "ask" && this.repoints.size > 0) return "Apply";
 		return mode === "strike" ? "Strike them through" : "Unlink them";
 	}
 
 	private hintText(): string {
 		const tail = this.pendingDelete
-			? " Nothing is deleted or edited unless you confirm, and the edits cannot be undone with Ctrl+Z."
+			? " The file is deleted whichever you choose. Edits to notes cannot be undone with Ctrl+Z."
 			: " This edits your notes and cannot be undone with Ctrl+Z.";
 		if (this.repoints.size > 0) {
 			return `Links to the notes above are repointed, the rest are cleaned up.${tail}`;

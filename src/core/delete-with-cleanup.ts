@@ -7,12 +7,12 @@ import { ConfirmCleanupModal } from "../ui/confirm-modal";
 import { announce } from "../ui/notice";
 
 /**
- * Delete a file only once its link cleanup has been confirmed.
+ * Delete a file after asking what to do with the links to it.
  *
  * Obsidian's own delete cannot be intercepted: `vault.on("delete")` fires after
  * the file is already gone, and there is no cancellable pre-delete hook. So this
- * owns the whole sequence instead, and the file survives untouched if the dialog
- * is dismissed.
+ * owns the whole sequence instead: the dialog comes first, and the file is
+ * deleted whichever way it is answered.
  *
  * Scanning first also means the file's own tags and links are still there to
  * rank replacement notes with, rather than a best-effort cache of them.
@@ -26,13 +26,14 @@ export async function deleteWithCleanup(
 	const notes = settings.enabled ? findReferences(app, [file], settings) : [];
 	let repoints: RepointChoices = new Map();
 	let mode = fixedMode(settings);
+	let rewrite = true;
 
 	if (notes.length > 0) {
 		const caches = new Map([[file.path, app.metadataCache.getFileCache(file)]]);
 		const modal = new ConfirmCleanupModal(app, [file], notes, settings, caches, true);
 		const decision = await modal.openAndAwait();
-		// Dismissed, so nothing is deleted and nothing is rewritten.
-		if (!decision.confirmed) return;
+		// The file goes either way. Not confirmed means "leave the links as is".
+		rewrite = decision.confirmed;
 		repoints = decision.repoints;
 		mode = decision.mode;
 	}
@@ -49,6 +50,11 @@ export async function deleteWithCleanup(
 
 	if (notes.length === 0) {
 		new Notice(`Unlink on delete: deleted "${file.basename}", nothing linked to it.`);
+		return;
+	}
+
+	if (!rewrite) {
+		new Notice(`Unlink on delete: deleted "${file.basename}", links left as they are.`);
 		return;
 	}
 
