@@ -1,7 +1,7 @@
 import { Notice, Plugin, TAbstractFile, TFile, TFolder, debounce } from "obsidian";
 import type { CachedMetadata } from "obsidian";
-import type { RepointChoices, RewriteResult } from "./types";
-import { DEFAULT_SETTINGS, UnlinkOnDeleteSettings, fixedMode } from "./settings";
+import type { FileActions, RepointChoices } from "./types";
+import { DEFAULT_SETTINGS, UnlinkOnDeleteSettings } from "./settings";
 import { findReferences } from "./core/scan";
 import { rewriteReferences } from "./core/rewrite";
 import { deleteWithCleanup } from "./core/delete-with-cleanup";
@@ -123,16 +123,16 @@ export default class UnlinkOnDeletePlugin extends Plugin {
 			if (notes.length === 0) return;
 
 			let repoints: RepointChoices = new Map();
-			let mode = fixedMode(this.settings);
+			let actions: FileActions = new Map();
 			if (this.settings.confirmBeforeRewriting) {
 				const modal = new ConfirmCleanupModal(this.app, deleted, notes, this.settings, caches);
 				const decision = await modal.openAndAwait();
 				if (!decision.confirmed) return;
 				repoints = decision.repoints;
-				mode = decision.mode;
+				actions = decision.actions;
 			}
 
-			const result = await rewriteReferences(this.app, notes, { ...this.settings, mode }, repoints);
+			const result = await rewriteReferences(this.app, notes, this.settings, repoints, actions);
 			announce(result);
 		} catch (error) {
 			console.error("Unlink on delete: cleanup failed", error);

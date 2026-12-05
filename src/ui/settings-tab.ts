@@ -43,7 +43,7 @@ export class UnlinkOnDeleteSettingTab extends PluginSettingTab {
 				items: [
 					{
 						name: "What to leave behind",
-						desc: "How a link is rewritten once its target is gone. Choose offer both options to decide in the confirmation dialog each time.",
+						desc: "The choice each file starts on in the confirmation dialog, where you can change it per file. Without the dialog, plain text is used when offering both options.",
 						aliases: ["strikethrough", "plain text", "mode"],
 						control: {
 							type: "dropdown",
@@ -180,7 +180,7 @@ export class UnlinkOnDeleteSettingTab extends PluginSettingTab {
 		new Setting(containerEl)
 			.setName("What to leave behind")
 			.setDesc(
-				"How a link is rewritten once its target is gone. Choose offer both options to decide in the confirmation dialog each time.",
+				"The choice each file starts on in the confirmation dialog, where you can change it per file. Without the dialog, plain text is used when offering both options.",
 			)
 			.addDropdown((dropdown) =>
 				dropdown

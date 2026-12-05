@@ -17,7 +17,7 @@ This plugin only ever touches links pointing at the file you just deleted, and o
 
 **Delete first, clean up after.** Delete a file however you normally do. The plugin finds every reference to it and rewrites each one. Deleting a folder covers the files inside it, and deleting several files at once is handled as a single pass.
 
-**Confirm before anything is deleted.** Use **Delete and clean up links** from a file's right-click menu, or the command *Delete current file and clean up links to it*. You see what points at the file, decide what happens to those links, and only then is the file deleted. The file is deleted whichever button you press; "Leave the link as is" skips the edits.
+**Confirm before anything is deleted.** Use **Delete and clean up links** from a file's right-click menu, or the command *Delete current file and clean up links to it*. You see what points at the file, decide what happens to those links, and only then is the file deleted. Each deleted file gets one row where you choose: leave its links, unlink them, strike them through, or repoint them to another note (the arrow). The file is deleted whichever button you press; "Don't modify these links" skips the edits.
 
 The second path exists because Obsidian's own delete cannot be intercepted: `vault.on("delete")` fires once the file is already gone, and there is no cancellable pre-delete hook. So rather than pretend, the plugin offers a delete it owns end to end. It also ranks replacement notes better, since the file's own tags and links are still there to compare against instead of a best-effort copy of them.
 
@@ -31,7 +31,7 @@ Either way, it shows you what it is about to do first:
   media/research/Foo - bar2024.md  (1)
   ai_chats/notes/Reading log.md  (1)
 
-[ Strike them through ] [ Unlink them ]      [ Leave the link as is ]
+[[Old note]]  [ link ] [ unlink ] [ strike ] [ → ]        [Apply]  [Don't modify these links]
 ```
 
 ### What it can clean up

@@ -1,6 +1,6 @@
 import { App, Notice, TFile } from "obsidian";
-import type { RepointChoices } from "../types";
-import { UnlinkOnDeleteSettings, fixedMode } from "../settings";
+import type { FileActions, RepointChoices } from "../types";
+import { UnlinkOnDeleteSettings } from "../settings";
 import { findReferences } from "./scan";
 import { rewriteReferences } from "./rewrite";
 import { ConfirmCleanupModal } from "../ui/confirm-modal";
@@ -25,7 +25,7 @@ export async function deleteWithCleanup(
 ): Promise<void> {
 	const notes = settings.enabled ? findReferences(app, [file], settings) : [];
 	let repoints: RepointChoices = new Map();
-	let mode = fixedMode(settings);
+	let actions: FileActions = new Map();
 	let rewrite = true;
 
 	if (notes.length > 0) {
@@ -35,7 +35,7 @@ export async function deleteWithCleanup(
 		// The file goes either way. Not confirmed means "leave the links as is".
 		rewrite = decision.confirmed;
 		repoints = decision.repoints;
-		mode = decision.mode;
+		actions = decision.actions;
 	}
 
 	// Tell the vault listener to keep its hands off: this one is already handled.
@@ -58,5 +58,5 @@ export async function deleteWithCleanup(
 		return;
 	}
 
-	announce(await rewriteReferences(app, notes, { ...settings, mode }, repoints));
+	announce(await rewriteReferences(app, notes, settings, repoints, actions));
 }
