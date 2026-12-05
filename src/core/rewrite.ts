@@ -6,7 +6,7 @@ import type {
 	RepointChoices,
 	RewriteResult,
 } from "../types";
-import { UnlinkOnDeleteSettings, fixedMode } from "../settings";
+import { UnlinkOnDeleteSettings } from "../settings";
 import { applyBodyEdits, compareKeys, editProperty } from "./edits";
 import { explicitAliasOf, subpathOf } from "./link";
 
@@ -46,7 +46,7 @@ export async function rewriteReferences(
 			const target = repoints.get(reference.targetPath);
 			if (!target) {
 				const action = actions.get(reference.targetPath);
-				const mode = action === "strike" || action === "unlink" ? action : fixedMode(settings);
+				const mode = action === "strike" || action === "unlink" ? action : settings.mode;
 				return replacementFor(reference, { ...settings, mode });
 			}
 			result.referencesRepointed += 1;

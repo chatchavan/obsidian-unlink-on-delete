@@ -7,7 +7,7 @@ import type {
 	ReferencingNote,
 	RepointChoices,
 } from "../types";
-import { UnlinkOnDeleteSettings, fixedMode } from "../settings";
+import { UnlinkOnDeleteSettings } from "../settings";
 import { suggestReplacements } from "../core/suggest";
 import { NotePickerModal } from "./note-picker";
 
@@ -61,7 +61,7 @@ export class ConfirmCleanupModal extends Modal {
 		private pendingDelete = false,
 	) {
 		super(app);
-		for (const file of deleted) this.actions.set(file.path, fixedMode(settings));
+		for (const file of deleted) this.actions.set(file.path, settings.mode);
 	}
 
 	openAndAwait(): Promise<CleanupDecision> {

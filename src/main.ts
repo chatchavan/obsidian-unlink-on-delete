@@ -88,6 +88,8 @@ export default class UnlinkOnDeletePlugin extends Plugin {
 	async loadSettings(): Promise<void> {
 		const stored = (await this.loadData()) as Partial<UnlinkOnDeleteSettings> | null;
 		this.settings = Object.assign({}, DEFAULT_SETTINGS, stored ?? {});
+		// The retired "offer both options" value now just means the plain-text default.
+		if (this.settings.mode !== "strike") this.settings.mode = "unlink";
 	}
 
 	async saveSettings(): Promise<void> {

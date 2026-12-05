@@ -1,7 +1,7 @@
 import { App, PluginSettingTab, Setting, moment } from "obsidian";
 import type { SettingDefinitionItem } from "obsidian";
 import type UnlinkOnDeletePlugin from "../main";
-import type { FrontmatterAction, UnlinkOnDeleteSettings } from "../settings";
+import type { FrontmatterAction, RewriteMode, UnlinkOnDeleteSettings } from "../settings";
 
 type SettingKey = keyof UnlinkOnDeleteSettings;
 
@@ -42,16 +42,15 @@ export class UnlinkOnDeleteSettingTab extends PluginSettingTab {
 				heading: "Rewriting",
 				items: [
 					{
-						name: "What to leave behind",
-						desc: "The choice each file starts on in the confirmation dialog, where you can change it per file. Without the dialog, plain text is used when offering both options.",
-						aliases: ["strikethrough", "plain text", "mode"],
+						name: "Default action",
+						desc: "How links are rewritten by default. The confirmation dialog starts on this choice and lets you change it for each file.",
+						aliases: ["strikethrough", "plain text", "mode", "leave behind"],
 						control: {
 							type: "dropdown",
 							key: "mode" satisfies SettingKey,
 							options: {
 								unlink: "Plain text, keeping what the link displayed",
 								strike: "Struck through, with the date it was removed",
-								ask: "Offer both options",
 							},
 						},
 					},
@@ -178,24 +177,23 @@ export class UnlinkOnDeleteSettingTab extends PluginSettingTab {
 		new Setting(containerEl).setName("Rewriting").setHeading();
 
 		new Setting(containerEl)
-			.setName("What to leave behind")
+			.setName("Default action")
 			.setDesc(
-				"The choice each file starts on in the confirmation dialog, where you can change it per file. Without the dialog, plain text is used when offering both options.",
+				"How links are rewritten by default. The confirmation dialog starts on this choice and lets you change it for each file.",
 			)
 			.addDropdown((dropdown) =>
 				dropdown
 					.addOption("unlink", "Plain text, keeping what the link displayed")
 					.addOption("strike", "Struck through, with the date it was removed")
-					.addOption("ask", "Offer both options")
 					.setValue(this.plugin.settings.mode)
 					.onChange(async (value) => {
-						this.plugin.settings.mode = value as UnlinkOnDeleteSettings["mode"];
+						this.plugin.settings.mode = value as RewriteMode;
 						await this.plugin.saveSettings();
 						this.display();
 					}),
 			);
 
-		if (this.plugin.settings.mode !== "unlink") {
+		if (this.plugin.settings.mode === "strike") {
 			new Setting(containerEl)
 				.setName("Date format")
 				.setDesc(
