@@ -1,7 +1,13 @@
-import { App, PluginSettingTab, Setting, moment } from "obsidian";
+import { App, PluginSettingTab, Setting, moment, requireApiVersion } from "obsidian";
 import type { SettingDefinitionItem } from "obsidian";
 import type UnlinkOnDeletePlugin from "../main";
 import type { FrontmatterAction, RewriteMode, UnlinkOnDeleteSettings } from "../settings";
+import { cleanFolderList } from "../core/folders";
+import { FolderPickerModal } from "./folder-picker";
+
+const IGNORED_FOLDERS_NAME = "Ignore deletions in these folders";
+const IGNORED_FOLDERS_DESC =
+	"Deleting a file in one of these folders, or their subfolders, does nothing: no dialog, and links to it stay as they are. The plugin's own delete command still works there.";
 
 type SettingKey = keyof UnlinkOnDeleteSettings;
 
@@ -120,7 +126,29 @@ export class UnlinkOnDeleteSettingTab extends PluginSettingTab {
 							rows: 4,
 						},
 					},
+					{
+						name: IGNORED_FOLDERS_NAME,
+						desc: IGNORED_FOLDERS_DESC,
+						aliases: ["ignore", "exclude", "skip", "inbox"],
+					},
 				],
+			},
+			{
+				type: "list",
+				heading: "Ignored folders",
+				emptyState: "No folders ignored.",
+				items: this.plugin.settings.ignoredDeletionFolders.map((folder) => ({
+					name: folder,
+					searchable: false,
+				})),
+				addItem: {
+					name: "Add folder",
+					action: () => this.pickIgnoredFolder(),
+				},
+				onDelete: (index) => {
+					const folders = this.plugin.settings.ignoredDeletionFolders;
+					void this.setIgnoredFolders(folders.filter((_, i) => i !== index));
+				},
 			},
 		];
 	}
@@ -132,6 +160,26 @@ export class UnlinkOnDeleteSettingTab extends PluginSettingTab {
 	async setControlValue(key: string, value: unknown): Promise<void> {
 		Object.assign(this.plugin.settings, { [key]: value });
 		await this.plugin.saveSettings();
+	}
+
+	/** Redraw after the settings changed somewhere other than this tab. */
+	refresh(): void {
+		if (requireApiVersion("1.13.0")) this.update();
+	}
+
+	private pickIgnoredFolder(): void {
+		new FolderPickerModal(this.app, this.plugin.settings.ignoredDeletionFolders, (folder) => {
+			void this.setIgnoredFolders([
+				...this.plugin.settings.ignoredDeletionFolders,
+				folder.path,
+			]);
+		}).open();
+	}
+
+	private async setIgnoredFolders(folders: string[]): Promise<void> {
+		this.plugin.settings.ignoredDeletionFolders = cleanFolderList(folders);
+		await this.plugin.saveSettings();
+		this.refresh();
 	}
 
 	/**
@@ -279,6 +327,19 @@ export class UnlinkOnDeleteSettingTab extends PluginSettingTab {
 					.setValue(this.plugin.settings.excludedFolders)
 					.onChange(async (value) => {
 						this.plugin.settings.excludedFolders = value;
+						await this.plugin.saveSettings();
+					}),
+			);
+
+		new Setting(containerEl)
+			.setName(IGNORED_FOLDERS_NAME)
+			.setDesc(`${IGNORED_FOLDERS_DESC} One folder path per line.`)
+			.addTextArea((text) =>
+				text
+					.setPlaceholder("Inbox\nattachments/temp")
+					.setValue(this.plugin.settings.ignoredDeletionFolders.join("\n"))
+					.onChange(async (value) => {
+						this.plugin.settings.ignoredDeletionFolders = cleanFolderList(value.split("\n"));
 						await this.plugin.saveSettings();
 					}),
 			);

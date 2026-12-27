@@ -2,6 +2,7 @@ import { Notice, Plugin, TAbstractFile, TFile, TFolder, debounce } from "obsidia
 import type { CachedMetadata } from "obsidian";
 import type { FileActions, RepointChoices } from "./types";
 import { DEFAULT_SETTINGS, UnlinkOnDeleteSettings } from "./settings";
+import { cleanFolderList, isInFolders, renameInFolders } from "./core/folders";
 import { findReferences } from "./core/scan";
 import { rewriteReferences } from "./core/rewrite";
 import { deleteWithCleanup } from "./core/delete-with-cleanup";
@@ -24,12 +25,14 @@ export default class UnlinkOnDeletePlugin extends Plugin {
 	/** Files this plugin deleted itself, already handled before they went. */
 	private handled = new Set<string>();
 	private running = false;
+	private settingTab?: UnlinkOnDeleteSettingTab;
 
 	private flush = debounce(() => void this.processQueue(), BATCH_DELAY_MS, true);
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
-		this.addSettingTab(new UnlinkOnDeleteSettingTab(this.app, this));
+		this.settingTab = new UnlinkOnDeleteSettingTab(this.app, this);
+		this.addSettingTab(this.settingTab);
 		this.registerDeleteCommand();
 
 		// Registered inside onLayoutReady so the initial vault index does not look
@@ -41,7 +44,13 @@ export default class UnlinkOnDeletePlugin extends Plugin {
 			// this has landed before the queue is processed.
 			this.registerEvent(
 				this.app.metadataCache.on("deleted", (file, prevCache) => {
+					if (this.isIgnored(file)) return;
 					this.caches.set(file.path, prevCache);
+				}),
+			);
+			this.registerEvent(
+				this.app.vault.on("rename", (file, oldPath) => {
+					if (file instanceof TFolder) void this.followRenamedFolder(file.path, oldPath);
 				}),
 			);
 		});
@@ -90,10 +99,24 @@ export default class UnlinkOnDeletePlugin extends Plugin {
 		this.settings = Object.assign({}, DEFAULT_SETTINGS, stored ?? {});
 		// The retired "offer both options" value now just means the plain-text default.
 		if (this.settings.mode !== "strike") this.settings.mode = "unlink";
+		this.settings.ignoredDeletionFolders = cleanFolderList(this.settings.ignoredDeletionFolders);
 	}
 
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
+	}
+
+	private isIgnored(file: TFile): boolean {
+		return isInFolders(file.path, this.settings.ignoredDeletionFolders);
+	}
+
+	/** Keep the ignored folders pointing at the same folder after a rename or move. */
+	private async followRenamedFolder(newPath: string, oldPath: string): Promise<void> {
+		const renamed = renameInFolders(this.settings.ignoredDeletionFolders, oldPath, newPath);
+		if (!renamed) return;
+		this.settings.ignoredDeletionFolders = renamed;
+		await this.saveSettings();
+		this.settingTab?.refresh();
 	}
 
 	private enqueue(file: TAbstractFile): void {
@@ -102,6 +125,7 @@ export default class UnlinkOnDeletePlugin extends Plugin {
 		for (const deleted of collectFiles(file)) {
 			// Already dealt with by the plugin's own delete command.
 			if (this.handled.delete(deleted.path)) continue;
+			if (this.isIgnored(deleted)) continue;
 			this.queue.set(deleted.path, deleted);
 		}
 		if (this.queue.size > 0) this.flush();

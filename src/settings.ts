@@ -20,6 +20,8 @@ export interface UnlinkOnDeleteSettings {
 	frontmatterAction: FrontmatterAction;
 	/** One folder path per line. Notes inside these folders are never rewritten. */
 	excludedFolders: string;
+	/** Files deleted from these folders do not trigger the plugin. */
+	ignoredDeletionFolders: string[];
 }
 
 export const DEFAULT_SETTINGS: UnlinkOnDeleteSettings = {
@@ -33,6 +35,7 @@ export const DEFAULT_SETTINGS: UnlinkOnDeleteSettings = {
 	handleFrontmatter: true,
 	frontmatterAction: "unlink",
 	excludedFolders: "",
+	ignoredDeletionFolders: [],
 };
 
 /** Split the excluded folders setting into normalised, comparable prefixes. */

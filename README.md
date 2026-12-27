@@ -90,6 +90,9 @@ Properties are always left as plain text, since strikethrough is markup and woul
 | Embeds / Markdown links / Properties | on | Which reference kinds to include |
 | What to do with a property | Keep the text | Or drop the value from the property |
 | Folders to never rewrite | empty | One path per line, for templates and archives |
+| Ignore deletions in these folders | empty | Files deleted from these folders, or their subfolders, do not trigger the plugin |
+
+The two folder settings are about opposite ends of a link. **Folders to never rewrite** protects the notes that contain links. **Ignore deletions in these folders** is about where the deleted file was: no dialog appears, and links to that file are left broken. The list follows a folder you rename or move in Obsidian, and the plugin's own **Delete and clean up links** still works on files in it.
 
 ## Safety
 
